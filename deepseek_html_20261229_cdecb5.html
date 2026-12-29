@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>СанПиН-дозор</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Arial', sans-serif;
+    background: linear-gradient(135deg, #a8e6cf, #dcedc1);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .game {
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+    padding: 30px;
+    max-width: 700px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 { color: #2e7d32; margin-bottom: 10px; font-size: 28px; }
+  .score { font-size: 18px; color: #555; margin-bottom: 20px; }
+  .question {
+    font-size: 20px; margin: 20px 0; color: #333;
+    min-height: 60px;
+  }
+  .options { display: grid; gap: 12px; }
+  button.option {
+    padding: 16px; font-size: 18px; border: none;
+    border-radius: 14px; cursor: pointer;
+    background: #e3f2fd; color: #1565c0;
+    transition: transform .1s, background .2s;
+    font-family: inherit;
+  }
+  button.option:hover { background: #bbdefb; transform: translateY(-2px); }
+  button.option.correct { background: #c8e6c9; color: #2e7d32; }
+  button.option.wrong { background: #ffcdd2; color: #c62828; }
+  .feedback { font-size: 20px; margin-top: 16px; min-height: 28px; font-weight: bold; }
+  .feedback.ok { color: #2e7d32; }
+  .feedback.no { color: #c62828; }
+  .restart {
+    margin-top: 24px; padding: 12px 28px; font-size: 16px;
+    border: none; border-radius: 12px; background: #ffb74d;
+    color: #fff; cursor: pointer; font-family: inherit;
+    display: none;
+  }
+  .restart:hover { background: #ffa726; }
+</style>
+</head>
+<body>
+<div class="game">
+  <h1>🏫 СанПиН-дозор</h1>
+  <div class="score" id="score">Очки: 0 из 0</div>
+  <div class="question" id="question"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="restart" id="restart">Играть снова</button>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Сколько минут можно смотреть в телефон без перерыва?",
+    a: ["15 минут", "1 час", "3 часа"],
+    correct: 0,
+    hint: "Правильно! 15 минут — потом перерыв. Глазам нужен отдых."
+  },
+  {
+    q: "Как правильно сидеть за партой?",
+    a: ["Спина прямая, ноги на полу", "Лежать на парте", "Сидеть боком"],
+    correct: 0,
+    hint: "Верно! Спина прямая — осанка будет красивой."
+  },
+  {
+    q: "Что нужно сделать перед едой?",
+    a: ["Помыть руки с мылом", "Посмотреть мультик", "Прыгать"],
+    correct: 0,
+    hint: "Молодец! Мыть руки — обязательно перед едой."
+  },
+  {
+    q: "Сколько времени длится перемена в школе?",
+    a: ["5 минут", "10–20 минут", "2 часа"],
+    correct: 1,
+    hint: "Правильно! Перемена — 10–20 минут, чтобы успеть отдохнуть."
+  },
+  {
+    q: "Какой воздух нужен в классе?",
+    a: ["Свежий — проветривать", "Душный", "Без разницы"],
+    correct: 0,
+    hint: "Верно! Класс нужно проветривать на переменах."
+  },
+  {
+    q: "Сколько раз в день нужно чистить зубы?",
+    a: ["1 раз", "2 раза — утром и вечером", "Никогда"],
+    correct: 1,
+    hint: "Точно! Утром и вечером — и зубки будут здоровы."
+  },
+  {
+    q: "Что делать, если за партой стало плохо?",
+    a: ["Сказать учителю", "Молчать", "Убежать"],
+    correct: 0,
+    hint: "Правильно! Взрослый поможет, если сказать."
+  },
+  {
+    q: "Какая температура в классе должна быть комфортной?",
+    a: ["+5°C", "+18–24°C", "+40°C"],
+    correct: 1,
+    hint: "Верно! +18–24°C — самая комфортная температура."
+  }
+];
+
+let index = 0;
+let score = 0;
+
+const qEl = document.getElementById('question');
+const optEl = document.getElementById('options');
+const fbEl = document.getElementById('feedback');
+const scoreEl = document.getElementById('score');
+const restartBtn = document.getElementById('restart');
+
+function showQuestion() {
+  fbEl.textContent = '';
+  fbEl.className = 'feedback';
+  const item = questions[index];
+  qEl.textContent = `Вопрос ${index + 1}: ${item.q}`;
+  optEl.innerHTML = '';
+  item.a.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = text;
+    btn.onclick = () => choose(i, btn);
+    optEl.appendChild(btn);
+  });
+  scoreEl.textContent = `Очки: ${score} из ${questions.length}`;
+}
+
+function choose(i, btn) {
+  const item = questions[index];
+  const buttons = optEl.querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+
+  if (i === item.correct) {
+    btn.classList.add('correct');
+    score++;
+    fbEl.textContent = '✅ ' + item.hint;
+    fbEl.className = 'feedback ok';
+  } else {
+    btn.classList.add('wrong');
+    buttons[item.correct].classList.add('correct');
+    fbEl.textContent = '❌ Неверно. ' + item.hint;
+    fbEl.className = 'feedback no';
+  }
+  scoreEl.textContent = `Очки: ${score} из ${questions.length}`;
+
+  index++;
+  setTimeout(() => {
+    if (index < questions.length) {
+      showQuestion();
+    } else {
+      finish();
+    }
+  }, 1800);
+}
+
+function finish() {
+  qEl.textContent = `🏆 Игра окончена! Ты набрал ${score} из ${questions.length} очков.`;
+  optEl.innerHTML = '';
+  fbEl.textContent = score === questions.length
+    ? 'Ты настоящий СанПиН-дозор! 🌟'
+    : 'Молодец! Попробуй ещё раз, чтобы улучшить результат.';
+  fbEl.className = 'feedback ok';
+  restartBtn.style.display = 'inline-block';
+}
+
+restartBtn.onclick = () => {
+  index = 0;
+  score = 0;
+  restartBtn.style.display = 'none';
+  showQuestion();
+};
+
+showQuestion();
+</script>
+</body>
+</html>
